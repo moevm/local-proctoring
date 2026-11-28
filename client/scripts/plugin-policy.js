@@ -1,3 +1,4 @@
+import { requestJSON } from './request-json.js';
 
 export const pluginVersion = () => chrome.runtime.getManifest().version;
 const valid = v => typeof v === 'string' && /^(0|[1-9]\d{0,4})(\.(0|[1-9]\d{0,4})){0,3}$/.test(v) && v.split('.').every(n => Number(n) <= 65535);
@@ -26,7 +27,6 @@ export function assessPolicy(policy, version) {
 }
 export async function fetchPluginPolicy(settings) {
     if (!settings.server_connection) return null;
-    const { requestJSON } = await import('./upload.js');
     return requestJSON(settings.server_url.replace(/\/$/, '') + '/plugin_policy', {
         cache: 'no-store', timeoutMs: 10000
     });
