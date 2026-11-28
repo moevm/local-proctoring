@@ -41,3 +41,15 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         return true;
     }
 });
+
+function showVersionInMoodle() {
+    if (location.origin !== 'https://e.moevm.pro') return;
+
+    const status = document.getElementById('local-proctoring-version-check');
+    if (!status) return;
+
+    const version = chrome.runtime.getManifest().version;
+    status.textContent = `Установленная версия Local Proctoring: ${version}.`;
+}
+
+showVersionInMoodle();
