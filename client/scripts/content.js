@@ -41,3 +41,57 @@ chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
         return true;
     }
 });
+
+function describeMoodleVersionStatus(result) {
+    if (result?.state === 'disabled') {
+        return 'Проверка актуальности отключена в настройках расширения.';
+    }
+
+    if (result?.state !== 'checked') {
+        return 'Не удалось проверить актуальность. Попробуйте обновить страницу позже.';
+    }
+
+    if (result.blocked) {
+        return 'Сервер запрещает запись с этой версией. Обновите расширение перед защитой.';
+    }
+
+    if (result.unknown) {
+        return 'Сервер не распознал эту версию. Установите официальный архив расширения.';
+    }
+
+    if (result.unsupported) {
+        return 'Эта версия не поддерживается. Обновите расширение перед защитой.';
+    }
+
+    if (result.outdated) {
+        return 'Доступно обновление. Рекомендуем обновить расширение перед защитой.';
+    }
+
+    return 'Версия соответствует политике сервера.';
+}
+
+async function showVersionInMoodle() {
+    if (location.origin !== 'https://e.moevm.pro') return;
+
+    const status = document.getElementById('local-proctoring-version-check');
+    if (!status) return;
+
+    const version = chrome.runtime.getManifest().version;
+    const installed = `Установленная версия Local Proctoring: ${version}.`;
+    status.textContent = `${installed} Проверяем актуальность…`;
+
+    let result;
+    try {
+        result = await chrome.runtime.sendMessage({ type: 'getMoodleVersionStatus' });
+    } catch (error) {
+        console.warn('Не удалось получить результат проверки версии:', error);
+    }
+
+    const latest = result?.latestVersion && result.latestVersion !== version
+        ? ` Последняя версия по данным сервера: ${result.latestVersion}.`
+        : '';
+
+    status.textContent = `${installed} ${describeMoodleVersionStatus(result)}${latest}`;
+}
+
+showVersionInMoodle();

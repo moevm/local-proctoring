@@ -1,5 +1,6 @@
 import { buttonsStatesSave } from "./common.js";
 import { logClientAction, clearLogs } from "./logger.js";
+import { assessPolicy, fetchPluginPolicy, pluginVersion } from './plugin-policy.js';
 
 const DEV_MODE = false;
 
@@ -302,3 +303,37 @@ chrome.runtime.onMessage.addListener(
 	  if (['gotoMediaTab', 'closeTabAndOpenTab'].includes(message.action)) sendResponse(message);
 	}
 );
+
+async function getMoodleVersionStatus() {
+    const response = await fetch(chrome.runtime.getURL('settings.json'));
+    if (!response.ok) {
+        throw new Error('Не удалось загрузить настройки расширения.');
+    }
+
+    const { session_settings } = await response.json();
+    if (!session_settings.server_connection) {
+        return { state: 'disabled' };
+    }
+
+    const policy = await fetchPluginPolicy(session_settings);
+    return {
+        state: 'checked',
+        latestVersion: policy.latestVersion,
+        ...assessPolicy(policy, pluginVersion())
+    };
+}
+
+chrome.runtime.onMessage.addListener((message, sender, sendResponse) => {
+    if (message?.type !== 'getMoodleVersionStatus') return;
+    if (sender.id !== chrome.runtime.id || sender.origin !== 'https://e.moevm.pro') return;
+
+    getMoodleVersionStatus().then(
+        sendResponse,
+        error => {
+            console.warn('Moodle version check failed:', error);
+            sendResponse({ state: 'unavailable' });
+        }
+    );
+
+    return true;
+});
